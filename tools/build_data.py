@@ -139,7 +139,7 @@ xy, _ = norm([(p[0], p[1]) for p in P], view.bounds, math.cos(math.radians(36.1)
 tulsa = [(a, b, max(0, p[2])) for (a, b), p in zip(xy, P)]
 vals = sorted(v for _, v in tr if v >= 0); print("tracts", len(tr), "burden", vals[0], vals[len(vals)//2], vals[-1])
 
-# ---------- the Atlantic: Tulsa, New York, Cartagena, Cyprus ----------
+# ---------- the Atlantic: Tulsa, New York, Cartagena ----------
 def topo(t, name):
     sc, tl = t["transform"]["scale"], t["transform"]["translate"]; arcs = []
     for a in t["arcs"]:
@@ -150,13 +150,13 @@ def topo(t, name):
     from shapely.geometry import Polygon
     return unary_union([Polygon(ring(pl[0])).buffer(0) for g in t["objects"][name]["geometries"] for pl in (g["arcs"] if g["type"] == "MultiPolygon" else [g["arcs"]])])
 merc = lambda lat: math.degrees(math.log(math.tan(math.pi / 4 + math.radians(lat) / 2)))
-land = transform(lambda x, y, z=None: (x, merc(y)), topo(load("land.json"), "land").intersection(box(-112, 8, 48, 62)))
-wb = (-112, merc(8), 48, merc(62)); wm = wb[2] - wb[0]
+land = transform(lambda x, y, z=None: (x, merc(y)), topo(load("land.json"), "land").intersection(box(-112, 8, 16, 62)))
+wb = (-112, merc(8), 16, merc(62)); wm = wb[2] - wb[0]
 W = lambda lon, y: ((lon - wb[0]) / wm, (wb[3] - y) / wm)
-places = {"Tulsa": (-95.99, 36.15), "New York": (-73.99, 40.7), "Cartagena": (-.98, 37.6), "Cyprus": (33.0, 34.8)}
+places = {"Tulsa": (-95.99, 36.15), "New York": (-73.99, 40.7), "Cartagena": (-.98, 37.6)}
 pl = {k: W(x, merc(y)) for k, (x, y) in places.items()}
 arcs_ = []
-for a, b, n in (("Tulsa", "New York", 150), ("New York", "Cartagena", 420), ("Cartagena", "Cyprus", 210)):
+for a, b, n in (("Tulsa", "New York", 150), ("New York", "Cartagena", 420)):
     (x0, y0), (x1, y1) = pl[a], pl[b]; lift = .24 * (x1 - x0)
     arcs_ += [(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - math.sin(math.pi * t) * lift, 1) for t in (i / (n - 1) for i in range(n))]
 world = sorted(arcs_ + [(*W(x, y), 0) for x, y in sample(land, N - len(arcs_))])
