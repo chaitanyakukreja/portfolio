@@ -9,6 +9,8 @@ $$('[data-split]').forEach(el => {
   el.setAttribute('aria-label', el.textContent); el.setAttribute('role', el.tagName === 'H1' ? 'heading' : 'text');
   el.replaceChildren(...words.flatMap((w, i) => { const s = document.createElement('span'); s.className = 'w'; s.ariaHidden = 'true'; s.textContent = w; s.style.animationDelay = base + i * .07 + 's'; return [s, ' ']; }));
 });
+// the headline must show even if the browser never plays its animation
+setTimeout(() => document.documentElement.classList.add('told'), 3200);
 
 /* ---------- the stage ---------- */
 const F = window.FIELD, N = F.n, stage = $('.stage'), pin = $('.pin'), scene = $('#scene'), field = $('#field');
@@ -18,7 +20,8 @@ const rnd = new Float32Array(N); { let s = 7; for (let i = 0; i < N; i++) rnd[i]
 
 const gl = field.getContext('webgl', {alpha: true, premultipliedAlpha: true, antialias: false});
 let U = {}, bufs = [], pair = -1;
-if (gl){
+function initGL(){
+  U = {}; bufs = []; pair = -1;
   const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; };
   const pr = gl.createProgram();
   gl.attachShader(pr, sh(gl.VERTEX_SHADER, `attribute vec4 a,b;attribute vec4 ca,cb;attribute float r;uniform float t,time,dpr,tw;uniform vec2 res;varying vec4 c;varying float soft;
@@ -30,6 +33,7 @@ if (gl){
   U.a = ['a', 'b', 'ca', 'cb', 'r'].map(n => gl.getAttribLocation(pr, n));
   const rb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, rb); gl.bufferData(gl.ARRAY_BUFFER, rnd, gl.STATIC_DRAW); gl.enableVertexAttribArray(U.a[4]); gl.vertexAttribPointer(U.a[4], 1, gl.FLOAT, false, 0, 0);
 }
+if (gl) initGL();
 
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 const C = {sun: hex('#FF8A5B'), peach: hex('#FFC59E'), sky: hex('#8FA6D8'), text: hex('#F3EEE6'), dim: hex('#46507F'), ink: hex('#10152A')};
@@ -37,6 +41,7 @@ const RAMP = ['#39436E', '#74476C', '#B4586A', '#F07A5C', '#FFC59E'].map(hex);
 const ramp = v => { v = clamp(v) * 4; const i = Math.min(3, v | 0), k = v - i; return RAMP[i].map((c, j) => c + (RAMP[i + 1][j] - c) * k); };
 
 function layout(){
+  if (!pin.clientWidth || !pin.clientHeight) return;
   W = pin.clientWidth; H = pin.clientHeight; phone = W < 861; step = (stage.offsetHeight - H) / (K - 1);
   const dpr = Math.min(devicePixelRatio || 1, 2);
   for (const c of [scene, field]){ c.width = W * dpr; c.height = H * dpr; }
@@ -98,12 +103,13 @@ function upload(i){
   bufs = [A.p, B.p, A.c, B.c].map((d, j) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(U.a[j]); gl.vertexAttribPointer(U.a[j], 4, gl.FLOAT, false, 0, 0); return b; });
   pair = i;
 }
-let pos = null, shown = -1, raf = 0, near = true;
+let idle = true, last = 0, pos = null, shown = -1, raf = 0, near = true;
 const rail = $$('.rail a'), keys = [, , 'sites', 'walk', 'seats', 'tulsa', 'world', 'ledger'];
 function frame(now){
   raf = 0;
+  if (!(step > 0) || !states.length) return;
   const target = clamp((scrollY - stage.offsetTop) / step, 0, K - 1);
-  pos = pos === null || still || Math.abs(target - pos) > 2.5 ? target : pos + (target - pos) * .16; if (Math.abs(target - pos) < .0005) pos = target;
+  pos = !Number.isFinite(pos) || still || Math.abs(target - pos) > 2.5 ? target : pos + (target - pos) * (1 - Math.exp(-Math.max(now - last, 1) / 96)); last = now; if (Math.abs(target - pos) < .0005) pos = target;
   const p = still ? Math.round(pos) : pos, i = Math.min(K - 2, p | 0), t = clamp((p - i - .16) / .68);
   if (p !== shown){ shown = p;
     beats.forEach((b, j) => { const d = p - j, o = smooth(clamp(1 - (Math.abs(d) - .2) / .2)); b.style.opacity = o; b.style.transform = `translateY(${(-d * 70).toFixed(1)}px)`; b.style.pointerEvents = j === 0 && o > .5 ? 'auto' : ''; b.classList.toggle('off', o === 0); });
@@ -112,19 +118,22 @@ function frame(now){
     keys.forEach((k, j) => marks[k].style.opacity = smooth(clamp(1 - (Math.abs(p - j) - .16) / .16)));
     const cur = Math.round(p); rail.forEach((a, j) => j === cur ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current')); pin.dataset.beat = cur;
   }
-  if (gl){ if (pair !== i) upload(i); const dpr = field.width / W;
+  if (gl && !gl.isContextLost()){ if (pair !== i) upload(i); const dpr = field.width / W;
     gl.viewport(0, 0, field.width, field.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform1f(U.t, t); gl.uniform1f(U.time, still ? 0 : now / 1000); gl.uniform1f(U.dpr, dpr); gl.uniform2f(U.res, W, H); gl.uniform1f(U.tw, still ? 0 : clamp(1 - p)); gl.drawArrays(gl.POINTS, 0, N); }
-  if (near && !document.hidden && !still && (pos !== target || p < 1)) wake();
+  if (near && !document.hidden && !still && (pos !== target || p < 1)) wake(); else idle = true;
 }
-const wake = () => { raf ||= requestAnimationFrame(frame); };
+const wake = () => { if (raf) return; if (idle) last = performance.now() - 16; idle = false; raf = requestAnimationFrame(frame); };
 new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near) wake(); }).observe(stage);
 addEventListener('scroll', () => { if (near) wake(); $('.nav').classList.toggle('solid', scrollY > (stage.offsetHeight - H - 40)); }, {passive: true});
 document.addEventListener('visibilitychange', wake);
 let lw = 0, lh = 0;
 new ResizeObserver(() => { if (pin.clientWidth === lw && pin.clientHeight === lh) return; lw = pin.clientWidth; lh = pin.clientHeight; layout(); wake(); }).observe(pin);
-field.addEventListener('webglcontextlost', () => field.style.display = 'none');
-$('.beat a').closest('.beat').addEventListener('focusin', () => { if (scrollY > step * .4) scrollTo({top: 0}); });
+layout(); lw = pin.clientWidth; lh = pin.clientHeight; frame(performance.now());
+field.addEventListener('webglcontextlost', e => e.preventDefault());
+field.addEventListener('webglcontextrestored', () => { initGL(); wake(); });
+let tabbed = 0; addEventListener('keydown', e => { if (e.key === 'Tab') tabbed = performance.now(); });
+$('.beat a').closest('.beat').addEventListener('focusin', () => { if (performance.now() - tabbed < 200 && scrollY > step * .4) scrollTo({top: 0}); });
 
 /* ---------- writing: list and stack stay in step ---------- */
 const posters = $$('.poster'), lis = $$('.pubs li'), n = posters.length; let at = 0;
@@ -162,4 +171,5 @@ addEventListener('popstate', () => { mine = false; route(); }); route();
 $('.copy').onclick = async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText('cak10000@nyu.edu'); b.textContent = 'Copied'; } catch { b.textContent = 'Select the address to copy'; } setTimeout(() => b.textContent = 'Copy address', 1800); };
 const rv = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('seen'); rv.unobserve(e.target); } }), {threshold: .08}); $$('.rv').forEach(el => rv.observe(el));
 const sec = new IntersectionObserver(es => es.forEach(e => { const l = $(`.links a[href="#${e.target.id}"]`); if (l) e.isIntersecting ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current'); }), {rootMargin: '-45% 0px -50% 0px'}); $$('section[id],footer[id]').forEach(s => sec.observe(s));
+window.READY = true;
 }

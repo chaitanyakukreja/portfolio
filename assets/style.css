@@ -40,20 +40,21 @@ h1,h2,h3{text-wrap:balance}
 .dawn{background:linear-gradient(#1E2A57 0%,#4F5A8C 36%,#E9A48A 64%,#FFD3A6 84%);opacity:0}
 .anchor{position:absolute;left:0;width:1px;height:1px}
 .beat{left:0;right:0}
-.js .beat{opacity:0}.js .beat:first-of-type{opacity:1}
+.js .beat{opacity:0}.js .hero{opacity:1}
 .hero{top:0;padding-top:clamp(92px,13svh,150px);z-index:3}
 .eyebrow{color:#D5D9E8;font-size:15px;font-weight:500;margin-bottom:clamp(12px,2.2svh,22px)}.eyebrow b{color:var(--text);font-weight:700}
 h1{font-size:clamp(38px,min(6.2vw,9.6svh),92px);line-height:1;letter-spacing:-.035em;font-weight:900;max-width:16ch}
 .turn{display:block;margin-top:clamp(12px,2svh,20px);font:italic 400 clamp(24px,min(3.2vw,5svh),44px)/1.15 var(--s);color:var(--peach);letter-spacing:-.01em}
 .w{display:inline-block}
 .js .w{opacity:0;transform:translateY(.45em);filter:blur(8px);animation:word .9s var(--ease) forwards}
+.told .w{animation:none;opacity:1;transform:none;filter:none}
 @keyframes word{to{opacity:1;transform:none;filter:none}}
 .btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:clamp(18px,3.4svh,32px)}
 .btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:11px 22px;border-radius:99px;font-weight:700;text-decoration:none;border:1px solid rgba(243,238,230,.4);background:rgba(16,21,42,.45);transition:transform .2s var(--ease),background .2s,color .2s}
 .btn:hover{transform:translateY(-2px);background:var(--text);color:var(--night)}
 .btn.solid{background:var(--sun);border-color:var(--sun);color:var(--night)}.btn.solid:hover{background:var(--peach)}
 .chap{top:0;height:100%;display:flex;align-items:center;z-index:2;pointer-events:none}
-.chap .txt{max-width:460px}
+.chap .txt{max-width:min(460px,40vw)}
 .chap .n{font-size:15px;font-weight:700;color:var(--sun);margin-bottom:12px}
 .chap h2{font-size:clamp(28px,min(3.7vw,6.4svh),50px);line-height:1.05;letter-spacing:-.025em;font-weight:800;margin-bottom:16px}
 .chap p{font-size:clamp(16px,2.1svh,18px);color:var(--soft)}.chap strong{color:var(--text);font-weight:600}
@@ -77,7 +78,7 @@ h1{font-size:clamp(38px,min(6.2vw,9.6svh),92px);line-height:1;letter-spacing:-.0
 .rail a[aria-current]::after{width:26px;background:var(--sun);opacity:1}
 html:not(.js) .beat,html:not(.js) .chap{position:relative;height:auto;padding-block:48px}html:not(.js) .hero{padding-top:112px}
 @media(max-width:860px){
-  .chap{align-items:flex-end;padding-bottom:max(26px,3svh)}.chap .txt{max-width:560px}.chap h2{margin-bottom:10px}
+  .chap{align-items:flex-end;padding-bottom:max(26px,3svh)}.chap .txt{max-width:560px;width:100%}.chap h2{margin-bottom:10px}
   .chap p{line-height:1.5}.stat{margin-top:12px}.marks span{font-size:13px}
   .last{align-items:flex-start;padding-top:96px}
   .rail{display:none!important}
